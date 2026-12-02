@@ -103916,9 +103916,10 @@ class Commands {
         if ('label' in this.action && command.type === 'label' && this.action.label === command.name) {
             return true;
         }
-        // If the command is a label, the issue has the label and the action is addToProject, execute the command
-        // This is to allow the pipeline to add multiple projects at once based on all the issue labels
-        if (command.type === 'label' &&
+        // Initial routing can use every label, but a label event must only route its own label.
+        // Otherwise removing a team label re-adds projects selected by unrelated area labels.
+        if (!('label' in this.action) &&
+            command.type === 'label' &&
             command.action === 'addToProject' &&
             issue.labels.includes(command.name)) {
             return true;

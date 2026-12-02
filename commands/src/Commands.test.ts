@@ -577,6 +577,81 @@ describe('Commands', () => {
 	})
 
 	describe('Add Issue to Project', () => {
+		it.each(['team/grafana-dashboards', 'unrelated-label'])(
+			'does not restore an area-routed project when %s changes',
+			async (label) => {
+				const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders'] })
+				const add = jest.spyOn(testbed, 'addIssueToProject').mockResolvedValue()
+				const commands: Command[] = [
+					{
+						type: 'label',
+						name: 'area/dashboard/folders',
+						action: 'addToProject',
+						addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
+					},
+				]
+				await new Commands(testbed, commands, { label }).run()
+				jestExpect(add).not.toHaveBeenCalled()
+			},
+		)
+
+		it('does not add the project when its routing label was removed', async () => {
+			const testbed = new TestbedIssue({}, { labels: [] })
+			const add = jest.spyOn(testbed, 'addIssueToProject').mockResolvedValue()
+			await new Commands(
+				testbed,
+				[
+					{
+						type: 'label',
+						name: 'area/dashboard/folders',
+						action: 'addToProject',
+						addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
+					},
+				],
+				{ label: 'area/dashboard/folders' },
+			).run()
+			jestExpect(add).not.toHaveBeenCalled()
+		})
+
+		it('still routes all matching labels on an initial run', async () => {
+			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders', 'area/backend/api'] })
+			const add = jest.spyOn(testbed, 'addIssueToProject').mockResolvedValue()
+			const commands: Command[] = [
+				{
+					type: 'label',
+					name: 'area/dashboard/folders',
+					action: 'addToProject',
+					addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
+				},
+				{
+					type: 'label',
+					name: 'area/backend/api',
+					action: 'addToProject',
+					addToProject: { url: 'https://github.com/orgs/grafana/projects/319' },
+				},
+			]
+			await new Commands(testbed, commands, {}).run()
+			jestExpect(add.mock.calls.map((call) => call[0])).toEqual([202, 319])
+		})
+
+		it('still removes a project when its configured label is removed', async () => {
+			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders'] })
+			const remove = jest.spyOn(testbed, 'removeIssueFromProject').mockResolvedValue()
+			await new Commands(
+				testbed,
+				[
+					{
+						type: 'label',
+						name: 'team/example',
+						action: 'removeFromProject',
+						removeFromProject: { url: 'https://github.com/orgs/grafana/projects/202' },
+					},
+				],
+				{ label: 'team/example' },
+			).run()
+			jestExpect(remove).toHaveBeenCalledTimes(1)
+		})
+
 		it('Expect the getProjectNodeId and addIssueToProject to be called with right project id and org', async () => {
 			// arrange
 			const testProjectUrl = 'https://github.com/orgs/grafana/projects/76'
