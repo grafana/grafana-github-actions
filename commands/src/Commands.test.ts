@@ -580,12 +580,12 @@ describe('Commands', () => {
 		it.each(['team/grafana-dashboards', 'unrelated-label'])(
 			'does not restore an area-routed project when %s changes',
 			async (label) => {
-				const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders'] })
+				const testbed = new TestbedIssue({}, { labels: ['area/dashboard/variables'] })
 				const add = jest.spyOn(testbed, 'addIssueToProject').mockResolvedValue()
 				const commands: Command[] = [
 					{
 						type: 'label',
-						name: 'area/dashboard/folders',
+						name: 'area/dashboard/variables',
 						action: 'addToProject',
 						addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
 					},
@@ -603,23 +603,23 @@ describe('Commands', () => {
 				[
 					{
 						type: 'label',
-						name: 'area/dashboard/folders',
+						name: 'area/dashboard/variables',
 						action: 'addToProject',
 						addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
 					},
 				],
-				{ label: 'area/dashboard/folders' },
+				{ label: 'area/dashboard/variables' },
 			).run()
 			jestExpect(add).not.toHaveBeenCalled()
 		})
 
 		it('still routes all matching labels on an initial run', async () => {
-			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders', 'area/backend/api'] })
+			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/variables', 'area/backend/api'] })
 			const add = jest.spyOn(testbed, 'addIssueToProject').mockResolvedValue()
 			const commands: Command[] = [
 				{
 					type: 'label',
-					name: 'area/dashboard/folders',
+					name: 'area/dashboard/variables',
 					action: 'addToProject',
 					addToProject: { url: 'https://github.com/orgs/grafana/projects/202' },
 				},
@@ -635,7 +635,7 @@ describe('Commands', () => {
 		})
 
 		it('still removes a project when its configured label is removed', async () => {
-			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/folders'] })
+			const testbed = new TestbedIssue({}, { labels: ['area/dashboard/variables'] })
 			const remove = jest.spyOn(testbed, 'removeIssueFromProject').mockResolvedValue()
 			await new Commands(
 				testbed,
