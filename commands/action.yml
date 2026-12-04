@@ -7,6 +7,15 @@ inputs:
   configPath:
     description: Name of .json file (no extension) in .github/ directory of repo holding configuration for this action
     required: true
+  issueNumber:
+    description: Pull request number to act on instead of the triggering event's. Set from a workflow_run handler, together with eventAction. The handler should check it against the triggering run first.
+    required: false
+  eventAction:
+    description: Action of the forwarded pull request event (opened, reopened, synchronize or labeled). Label removals are not accepted. Used with issueNumber.
+    required: false
+  label:
+    description: Label name of a forwarded labeled event. It only counts if the PR has that label on GitHub. Used with issueNumber.
+    required: false
   metricsWriteAPIKey:
     description: Grafana Cloud metrics api key
     required: false

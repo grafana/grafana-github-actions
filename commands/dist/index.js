@@ -104248,12 +104248,63 @@ ID: ${details.id}
 
 var ActionExports = requireAction();
 
+// Values a workflow_run handler forwards from its trigger, checked before use. Label
+// removals are not supported.
+function parseForwardedEvent(inputs) {
+    if (!inputs.issueNumber) {
+        return undefined;
+    }
+    if (!/^[1-9][0-9]*$/.test(inputs.issueNumber)) {
+        throw new Error(`Invalid issueNumber: ${inputs.issueNumber}`);
+    }
+    const number = Number(inputs.issueNumber);
+    switch (inputs.eventAction) {
+        case 'opened':
+        case 'reopened':
+        case 'synchronize':
+            return { number, action: inputs.eventAction };
+        case 'labeled':
+            if (!inputs.label) {
+                throw new Error('eventAction labeled needs a label');
+            }
+            return { number, action: inputs.eventAction, label: inputs.label };
+        default:
+            throw new Error(`Unsupported eventAction: ${inputs.eventAction}`);
+    }
+}
+
+var githubExports = requireGithub();
+
+var octokitExports = requireOctokit();
+
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 class CommandsRunner extends ActionExports.Action {
     id = 'Commands';
+    // Lets a workflow_run handler run the commands for a pull request event that a
+    // pull_request workflow forwarded, since pull_request_target is blocked on public repos.
+    async runAction() {
+        const event = parseForwardedEvent({
+            issueNumber: utilsExports.getInput('issueNumber'),
+            eventAction: utilsExports.getInput('eventAction'),
+            label: utilsExports.getInput('label'),
+        });
+        if (!event) {
+            return super.runAction();
+        }
+        const issue = new octokitExports.OctoKitIssue(this.getToken(), githubExports.context.repo, { number: event.number }, { readonly: !!utilsExports.getInput('readonly') });
+        if (event.action !== 'labeled') {
+            return this.onOpened(issue);
+        }
+        // Only act on a label the PR has on GitHub.
+        if (!(await issue.getIssue()).labels.includes(event.label)) {
+            console.log(`Skipping labeled ${event.label}: the PR doesn't have that label on GitHub`);
+            return;
+        }
+        return this.onLabeled(issue, event.label);
+    }
     async onCommented(issue, comment, actor) {
         const commands = await issue.readConfig(utilsExports.getRequiredInput('configPath'));
         await new Commands(issue, commands, { comment, user: { name: actor } }).run();
