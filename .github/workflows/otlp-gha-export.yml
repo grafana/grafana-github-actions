@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Get Vault secrets
         id: vault-secrets
-        uses: grafana/shared-workflows/actions/get-vault-secrets@main
+        uses: grafana/shared-workflows/actions/get-vault-secrets@9db747257befb42b5a69e806d2eb3f722110e0e0 # get-vault-secrets/v2.2.1
         with:
           repo_secrets: |
             OTEL_EXPORTER_OTLP_API_KEY=grafana-otlp-api-key:api-key-base64
@@ -29,7 +29,7 @@ jobs:
           OTEL_LOG_LEVEL: debug
           OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
           OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp-gateway-ops-eu-south-0.grafana-ops.net/otlp"
-          OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic ${{ env.OTEL_EXPORTER_OTLP_API_KEY }}"
+          OTEL_EXPORTER_OTLP_HEADERS: "Authorization=Basic ${{ fromJSON(steps.vault-secrets.outputs.secrets).OTEL_EXPORTER_OTLP_API_KEY }}"
           OTEL_RESOURCE_ATTRIBUTES: team=grafana-backend,env=cd
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
